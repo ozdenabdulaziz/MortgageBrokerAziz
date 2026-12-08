@@ -43,6 +43,27 @@
   // Pause SVG (SMIL) plane animation for reduced-motion users
   if (reduceMotion) document.querySelectorAll('svg.route').forEach(s => s.pauseAnimations?.());
 
+  // Hero property slideshow (5 photos, 3.8s interval, pauses on hover)
+  const slides = document.querySelectorAll('.hero-slides img');
+  const dots = document.querySelectorAll('.slide-dots button');
+  if (slides.length > 1) {
+    let idx = 0, timer;
+    const go = n => {
+      slides[idx].classList.remove('is-active');
+      dots[idx]?.removeAttribute('aria-current');
+      idx = (n + slides.length) % slides.length;
+      slides[idx].classList.add('is-active');
+      dots[idx]?.setAttribute('aria-current', 'true');
+    };
+    const start = () => { if (!reduceMotion) { clearInterval(timer); timer = setInterval(() => go(idx + 1), 3800); } };
+    const stop = () => clearInterval(timer);
+    dots.forEach((btn, i) => btn.addEventListener('click', () => { go(i); start(); }));
+    const box = document.querySelector('.slide-dots');
+    box?.addEventListener('pointerenter', stop);
+    box?.addEventListener('pointerleave', start);
+    start();
+  }
+
   // Mortgage calculator — Canadian semi-annual compounding + CMHC estimate
   const money = n => '$' + Math.round(n).toLocaleString('en-CA');
   const payEl = $('payment');
@@ -78,18 +99,5 @@
   }
   $('calc').addEventListener('input', calc);
   calc();
-
-  // Contact form → opens WhatsApp with a pre-filled message (no data stored on this site)
-  const form = $('lead-form');
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    if (!form.reportValidity()) return;
-    const d = Object.fromEntries(new FormData(form));
-    const lines = lang === 'tr'
-      ? [`Merhaba Aziz, ben ${d.name}.`, `Konu: ${d.topic}`, d.phone && `Telefon: ${d.phone}`, d.message && `Mesaj: ${d.message}`]
-      : [`Hi Aziz, my name is ${d.name}.`, `I'm interested in: ${d.topic}`, d.phone && `Phone: ${d.phone}`, d.message && `Message: ${d.message}`];
-    const text = encodeURIComponent(lines.filter(Boolean).join('\n'));
-    window.open(`https://wa.me/14374382907?text=${text}`, '_blank', 'noopener');
-  });
 })();
 
